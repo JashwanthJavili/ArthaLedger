@@ -62,7 +62,7 @@ function receive(raw, port) {
     .slice(0, MAX_ITEMS)
     .map((m) => ({ sender: m.sender, body: m.body, date: m.date }))
   const days = [7, 30, 90].includes(data.days) ? data.days : 30
-  smsPayload = { items, truncated: Boolean(data.truncated), days }
+  smsPayload = { items, truncated: Boolean(data.truncated), days, at: Date.now() }
   try { port.postMessage(JSON.stringify({ type: 'artha-sms-ack' })) } catch { /* the app keeps its copy until it closes */ }
   smsWaiters.forEach((fn) => fn(smsPayload))
 }
@@ -83,11 +83,25 @@ export function listenForSms() {
   })
 }
 
-/** The messages, once (null if none have arrived). */
+// Kept in memory only (never stored) for a while, so coming back from a book
+// to this page shows the same list instead of waiting for the app again.
+const SMS_KEEP_MS = 15 * 60 * 1000
+const loadedAt = Date.now()
+
+/** The messages handed over (null if none arrived, or they are too old). */
 export function takeSms() {
-  const p = smsPayload
+  if (smsPayload && Date.now() - smsPayload.at > SMS_KEEP_MS) smsPayload = null
+  return smsPayload
+}
+
+/** Forget the messages now (e.g. when the app locks). */
+export function clearSms() {
   smsPayload = null
-  return p
+}
+
+/** True while a page that has just been opened by the app may still get its messages. */
+export function smsMayStillArrive(waitMs) {
+  return Date.now() - loadedAt < waitMs
 }
 
 /** Calls fn when messages arrive; returns an unsubscribe function. */

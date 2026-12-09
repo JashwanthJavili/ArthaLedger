@@ -2308,7 +2308,12 @@
     "subtitle": "Payments from the last {days} days",
     "private": "Read on your phone only. Your messages are never uploaded.",
     "waiting": "Reading your bank SMS…",
+    "tipTitle": "Not seeing a payment?",
     "status": {
+      "offline": {
+        "title": "You're offline",
+        "text": "Connect to the internet, then tap Read bank SMS. Your messages are still read on your phone only."
+      },
       "cancelled": {
         "title": "Nothing was read",
         "text": "You closed the SMS step, so no messages were read. Try again whenever you like."
@@ -2330,8 +2335,8 @@
         "text": "Adding entries from bank SMS needs the latest ArthaLedger app for Android (version 1.1 or newer). Download it below and install it. If you have an older ArthaLedger app, remove it first, then open the new one."
       },
       "timeout": {
-        "title": "No messages arrived",
-        "text": "Start from the ArthaLedger app: Settings → Add from bank SMS."
+        "title": "Messages aren't loaded",
+        "text": "Tap Read bank SMS to load your recent bank messages."
       },
       "nochrome": {
         "title": "Needs Google Chrome",

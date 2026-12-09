@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, ArrowDownLeft, ArrowUpRight, Check, Download, MessageSquareText, ShieldCheck, X } from 'lucide-react'
+import { ArrowLeft, ArrowDownLeft, ArrowUpRight, Check, ChevronDown, Download, MessageSquareText, ShieldCheck, X } from 'lucide-react'
 import LayoutShell from '../components/LayoutShell'
 import Toast from '../components/common/Toast'
 import { useAuth } from '../context/AuthContext'
@@ -9,7 +9,7 @@ import { useI18n } from '../i18n/core'
 import { formatAmount, getCurrencySymbol } from '../lib/format'
 import { isUnlocked } from '../lib/pin'
 import { parseAll, guessCategory } from '../lib/smsParse'
-import { canImportSms, hasSmsApp, onSms, startSmsImport, takeSms } from '../lib/nativeApp'
+import { canImportSms, hasSmsApp, onSms, smsMayStillArrive, startSmsImport, takeSms } from '../lib/nativeApp'
 import { APK_URL } from '../components/marketing/constants'
 import CategoryPicker from '../components/forms/CategoryPickerSheet'
 import { keepInView, useKeyboard } from '../hooks/useKeyboard'
@@ -42,6 +42,18 @@ function writeSet(key, set) {
   try { localStorage.setItem(key, JSON.stringify([...set].slice(-DONE_LIMIT))) } catch { /* storage full or blocked */ }
 }
 
+// The long hints live behind one tap, so the list stays short
+function Tip({ t, className = '' }) {
+  return (
+    <details className={`group text-[12px] text-[var(--text-subtle)] ${className}`}>
+      <summary className="cursor-pointer select-none font-semibold text-[var(--text-muted)] marker:content-none">
+        {t('sms.tipTitle')}
+      </summary>
+      <p className="mt-1.5 leading-relaxed">{t('sms.tip')}</p>
+    </details>
+  )
+}
+
 export default function SmsImportPage() {
   const navigate = useNavigate()
   const [params] = useSearchParams()
@@ -53,7 +65,17 @@ export default function SmsImportPage() {
 
   const status = STATUSES.includes(params.get('status')) ? params.get('status') : null
   const [payload, setPayload] = useState(() => takeSms())
-  const [timedOut, setTimedOut] = useState(false)
+  // Only a page the app has just opened waits for messages; one reached by
+  // going back inside the app has nothing to wait for
+  const [timedOut, setTimedOut] = useState(() => !smsMayStillArrive(WAIT_MS))
+  const [online, setOnline] = useState(() => navigator.onLine !== false)
+  useEffect(() => {
+    const up = () => setOnline(true)
+    const down = () => setOnline(false)
+    window.addEventListener('online', up)
+    window.addEventListener('offline', down)
+    return () => { window.removeEventListener('online', up); window.removeEventListener('offline', down) }
+  }, [])
   const [done, setDone] = useState(() => (user ? readSet(doneKey(user.uid)) : new Set()))
   const [added, setAdded] = useState(() => (user ? readSet(addedKey(user.uid)) : new Set()))
   const [picked, setPicked] = useState({})   // key -> true/false (ticked)
@@ -67,9 +89,9 @@ export default function SmsImportPage() {
   useEffect(() => {
     if (payload || status) return undefined
     const off = onSms(() => setPayload(takeSms()))
-    const timer = setTimeout(() => setTimedOut(true), WAIT_MS)
-    return () => { off(); clearTimeout(timer) }
-  }, [payload, status])
+    const timer = timedOut ? null : setTimeout(() => setTimedOut(true), WAIT_MS)
+    return () => { off(); if (timer) clearTimeout(timer) }
+  }, [payload, status, timedOut])
 
   // Books the user can add to (a PIN-locked book or project stays out until unlocked)
   const books = useMemo(() => projects
@@ -176,6 +198,8 @@ export default function SmsImportPage() {
   if (!payload) {
     if (status) notice = status
     else if (timedOut) notice = hasSmsApp() ? 'timeout' : 'noapp'
+    // Offline with nothing to show: say so plainly (messages already read keep working offline)
+    if (!online && notice !== 'noapp') notice = 'offline'
   }
   const days = payload?.days || 30
 
@@ -192,9 +216,11 @@ export default function SmsImportPage() {
           </div>
         </header>
 
-        <p className="mt-3 flex items-center gap-1.5 text-[11.5px] text-[var(--text-subtle)]">
-          <ShieldCheck size={13} className="flex-shrink-0 text-emerald-600" /> {t('sms.private')}
-        </p>
+        {payload && (
+          <p className="mt-3 flex items-center gap-1.5 text-[11.5px] text-[var(--text-subtle)]">
+            <ShieldCheck size={13} className="flex-shrink-0 text-emerald-600" /> {t('sms.private')}
+          </p>
+        )}
 
         {/* Waiting for the app, or why nothing came */}
         {!payload && !notice && (
@@ -224,14 +250,18 @@ export default function SmsImportPage() {
             <label className="mt-5 block">
               <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.1em] text-[var(--text-subtle)]">{t('sms.book')}</span>
               {books.length ? (
-                <select value={bookOk ? book : ''} onChange={(e) => setBook(e.target.value)} className={`${fieldCls} py-2.5 text-[14px]`}>
-                  <option value="" disabled>{t('sms.chooseBook')}</option>
-                  {books.map((g) => (
-                    <optgroup key={g.project.id} label={g.project.name}>
-                      {g.books.map((b) => <option key={b.id} value={`${g.project.id}/${b.id}`}>{b.name}</option>)}
-                    </optgroup>
-                  ))}
-                </select>
+                <span className="relative block">
+                  <select value={bookOk ? book : ''} onChange={(e) => setBook(e.target.value)}
+                    className={`${fieldCls} appearance-none py-2.5 pl-3 pr-10 text-[14px]`}>
+                    <option value="" disabled>{t('sms.chooseBook')}</option>
+                    {books.map((g) => (
+                      <optgroup key={g.project.id} label={g.project.name}>
+                        {g.books.map((b) => <option key={b.id} value={`${g.project.id}/${b.id}`}>{b.name}</option>)}
+                      </optgroup>
+                    ))}
+                  </select>
+                  <ChevronDown size={16} aria-hidden="true" className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[var(--text-subtle)]" />
+                </span>
               ) : (
                 <p className={`${card} px-4 py-3 text-[13px] text-[var(--text-muted)]`}>{t('sms.noBooks')}</p>
               )}
@@ -242,7 +272,7 @@ export default function SmsImportPage() {
                 <span className="flex h-11 w-11 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-600"><Check size={19} /></span>
                 <p className="text-[15px] font-semibold text-[var(--text-main)]">{t('sms.empty.title')}</p>
                 <p className="max-w-sm text-[13px] text-[var(--text-muted)]">{t('sms.empty.text', { days })}</p>
-                <p className="mt-2 max-w-sm text-[11.5px] leading-relaxed text-[var(--text-subtle)]">{t('sms.tip')}</p>
+                <Tip t={t} className="mt-2 max-w-sm text-left" />
               </div>
             ) : (
               <>
@@ -267,7 +297,6 @@ export default function SmsImportPage() {
                       when.toLocaleDateString(intl, { day: 'numeric', month: 'short' }) + ', ' + when.toLocaleTimeString(intl, { hour: 'numeric', minute: '2-digit' }),
                       p.bank,
                       p.account && `••${p.account}`,
-                      t(`sms.channel.${p.channel}`),
                     ].filter(Boolean).join(' · ')
                     return (
                       <li key={p.key} className={`${card} px-3.5 py-3 transition-opacity ${on ? '' : 'opacity-60'}`}>
@@ -326,7 +355,7 @@ export default function SmsImportPage() {
                     )
                   })}
                 </ul>
-                <p className="mt-4 px-1 text-[11.5px] leading-relaxed text-[var(--text-subtle)]">{t('sms.tip')}</p>
+                <Tip t={t} className="mt-4 px-1" />
               </>
             )}
 

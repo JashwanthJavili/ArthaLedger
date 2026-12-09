@@ -79,6 +79,7 @@ const native = await import('../src/lib/nativeApp.js')
 native.listenForSms()
 
 function deliver(origin, payload) {
+  native.clearSms()
   const acks = []
   const port = { onmessage: null, postMessage: (m) => acks.push(m) }
   listeners.forEach((fn) => fn({ origin, ports: [port], data: '' }))
@@ -95,6 +96,7 @@ for (const origin of ['android-app://evil.example', 'https://evil.example', 'htt
 }
 ok('no port, no channel', (() => {
   let set = false
+  native.clearSms()
   listeners.forEach((fn) => fn({ origin: 'android-app://artha-ledger.vercel.app', ports: [], data: '' }))
   return !set && native.takeSms() === null
 })())
@@ -122,7 +124,9 @@ ok('only well-formed items kept', mixed?.items.length === 1)
 ok('extra fields dropped', mixed && Object.keys(mixed.items[0]).sort().join() === 'body,date,sender')
 ok('bad days falls back to 30', mixed?.days === 30)
 ok('many items capped', deliver('android-app://artha-ledger.vercel.app', { ...good, items: Array(900).fill(good.items[0]) }).took.items.length === 500)
-ok('taken once only', native.takeSms() === null)
+ok('kept in memory for coming back', native.takeSms() !== null)
+native.clearSms()
+ok('cleared on request', native.takeSms() === null)
 
 console.log(`${pass} passed, ${fail} failed`)
 process.exit(fail ? 1 : 0)
