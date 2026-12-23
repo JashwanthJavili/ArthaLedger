@@ -1,3 +1,4 @@
+import { isDemoAccount } from '../../lib/demoAccount'
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { motion } from 'framer-motion'
@@ -26,7 +27,7 @@ export default function LoginPage() {
     setLoading(true)
     try {
       const cred = await login(email, password)
-      if (!cred.user?.emailVerified) {
+      if (!cred.user?.emailVerified && !isDemoAccount(cred.user)) {
         navigate('/verify-email', { replace: true })
       } else {
         navigate('/dashboard', { replace: true })

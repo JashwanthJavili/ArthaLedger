@@ -22,6 +22,7 @@ import {
 import { getDoc, setDoc } from 'firebase/firestore'
 import { deleteAllUserData, userDoc } from '../lib/userData'
 import { translate } from '../i18n/core'
+import { isDemoAccount } from '../lib/demoAccount'
 
 const AuthContext = createContext(null)
 
@@ -357,7 +358,7 @@ export function AuthProvider({ children }) {
   const isEmailVerified = useMemo(() => {
     if (!user) return false
     const isOAuth = user.providerData?.some((p) => p.providerId !== 'password')
-    return user.emailVerified || isOAuth
+    return user.emailVerified || isOAuth || isDemoAccount(user)
   }, [user])
 
   const needsEmailVerification = useMemo(() => {
