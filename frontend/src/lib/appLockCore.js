@@ -149,6 +149,28 @@ export function removeFingerprint(uid) {
   try { localStorage.removeItem(bioKey(uid)) } catch { /* ignore */ }
 }
 
+/** The public part of this phone's fingerprint setup (no secret), to keep on the account too. */
+export function readFingerprint(uid) {
+  try {
+    const v = JSON.parse(localStorage.getItem(bioKey(uid)) || 'null')
+    return v?.id ? { id: v.id, pk: v.pk || null, alg: v.alg ?? null } : null
+  } catch { return null }
+}
+
+/** Puts the fingerprint setup back after the browser cleared its saved site data. */
+export function restoreFingerprint(uid, bio) {
+  if (!bio || typeof bio.id !== 'string' || hasFingerprint(uid)) return false
+  try {
+    localStorage.setItem(bioKey(uid), JSON.stringify({ id: bio.id, pk: bio.pk || null, alg: bio.alg ?? null }))
+    return true
+  } catch { return false }
+}
+
+/** Ask the browser not to clear this site's saved data when it is short on space. */
+export function keepStorage() {
+  try { navigator.storage?.persist?.() } catch { /* best effort */ }
+}
+
 /** Sets up fingerprint unlock on this device. Throws if the person cancels or it isn't possible. */
 export async function enrollFingerprint(user) {
   const cred = await withLockPaused(() => navigator.credentials.create({
@@ -170,6 +192,7 @@ export async function enrollFingerprint(user) {
   const pk = typeof cred.response.getPublicKey === 'function' ? cred.response.getPublicKey() : null
   const alg = typeof cred.response.getPublicKeyAlgorithm === 'function' ? cred.response.getPublicKeyAlgorithm() : null
   localStorage.setItem(bioKey(user.uid), JSON.stringify({ id: b64u(cred.rawId), pk: pk ? b64u(pk) : null, alg }))
+  keepStorage()
 }
 
 const sha256 = async (bytes) => new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))

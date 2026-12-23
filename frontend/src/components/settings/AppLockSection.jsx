@@ -3,7 +3,7 @@ import { Fingerprint, KeyRound, Lock } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { useAppLock } from '../../context/AppLockContext'
 import {
-  GUARD_ID, canUseFingerprint, enrollFingerprint, hasFingerprint, removeFingerprint, removeLock, saveLock,
+  GUARD_ID, canUseFingerprint, enrollFingerprint, dropFingerprintFromAccount, hasFingerprint, removeFingerprint, removeLock, saveFingerprintToAccount, saveLock,
 } from '../../lib/appLock'
 import { useI18n } from '../../i18n/core'
 import SetPinModal from '../common/SetPinModal'
@@ -39,12 +39,14 @@ export default function AppLockSection({ delay = 0.045, onToast }) {
     if (!uid || bioBusy) return
     if (bioOn) {
       removeFingerprint(uid)
+      dropFingerprintFromAccount(uid)
       setBioOn(false)
       return
     }
     setBioBusy(true)
     try {
       await enrollFingerprint(user)
+      saveFingerprintToAccount(uid).catch(() => {})
       setBioOn(true)
       onToast?.(t('appLock.fingerprintOn'))
     } catch {

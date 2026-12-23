@@ -7,7 +7,7 @@ import { auth } from '../lib/firebase'
 import { userDoc } from '../lib/userData'
 import {
   GUARD_ID, canUseFingerprint, hasFingerprint, lockFromUserDoc, lockSession, noteAlive, pauseUntilFocus, readLocalLock,
-  removeLock, returningFromHandoff, verifyFingerprint, withLockPaused, writeLocalLock,
+  removeLock, restoreFingerprint, returningFromHandoff, verifyFingerprint, withLockPaused, writeLocalLock,
 } from '../lib/appLock'
 import Toast from './common/Toast'
 import { useAuth, parseFirebaseError } from '../context/AuthContext'
@@ -35,7 +35,10 @@ export default function AppLockGate({ children }) {
   useEffect(() => {
     if (!uid) return undefined
     const off = onSnapshot(userDoc(uid), (snap) => {
-      const config = lockFromUserDoc(snap.exists() ? snap.data() : null)
+      const data = snap.exists() ? snap.data() : null
+      const config = lockFromUserDoc(data)
+      // Browser data was cleared since the fingerprint was set up: bring it back from the account
+      if (config && data?.appLockBio) restoreFingerprint(uid, data.appLockBio)
       writeLocalLock(uid, config)
       setRemote({ uid, loaded: true, config })
     }, () => setWaitedOut(true))
@@ -97,7 +100,7 @@ export default function AppLockGate({ children }) {
   const value = { config, ready }
   if (!uid) return <AppLockContext.Provider value={value}>{children}</AppLockContext.Provider>
   if (!ready) return <Loader />
-  if (config && !unlocked) return <LockScreen uid={uid} config={config} />
+  if (config && !unlocked) return <LockScreen uid={uid} config={config} key={heard ? 'synced' : 'local'} />
   return (
     <AppLockContext.Provider value={value}>
       {children}
@@ -125,7 +128,9 @@ function LockScreen({ uid, config }) {
   const { t } = useI18n()
   const { logout } = useAuth()
   // Fingerprint first when it's set up on this phone; the PIN stays one tap away
-  const [bio, setBio] = useState(() => hasFingerprint(uid))
+  const [noSensor, setNoSensor] = useState(false)
+  // (the screen is re-keyed once the account has been heard from, so a restored fingerprint shows up)
+  const bio = !noSensor && hasFingerprint(uid)
   const [usePin, setUsePin] = useState(false)
   const [bioBusy, setBioBusy] = useState(false)
   const [bioMsg, setBioMsg] = useState('')
@@ -159,7 +164,7 @@ function LockScreen({ uid, config }) {
   // Is a sensor really there? Checked alongside, never before, the first try
   useEffect(() => {
     let alive = true
-    canUseFingerprint().then((ok) => { if (alive && !ok) setBio(false) })
+    canUseFingerprint().then((ok) => { if (alive && !ok) setNoSensor(true) })
     return () => { alive = false }
   }, [])
 

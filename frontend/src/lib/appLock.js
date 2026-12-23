@@ -15,7 +15,7 @@
 import { deleteField, setDoc, updateDoc } from 'firebase/firestore'
 import { userDoc } from './userData'
 import { clearGuard } from './pinGuard'
-import { GUARD_ID, lockSession, removeFingerprint, writeLocalLock } from './appLockCore.js'
+import { GUARD_ID, keepStorage, lockSession, readFingerprint, removeFingerprint, writeLocalLock } from './appLockCore.js'
 
 export * from './appLockCore.js'
 
@@ -24,10 +24,21 @@ export async function saveLock(uid, pinHash, pinLength) {
   lockSession.unlock() // whoever sets it is already in
   await setDoc(userDoc(uid), { appLock: config }, { merge: true })
   writeLocalLock(uid, config)
+  keepStorage()
+}
+
+/** Keeps a copy of the fingerprint setup on the account, so clearing browser data doesn't lose it. */
+export async function saveFingerprintToAccount(uid) {
+  const bio = readFingerprint(uid)
+  if (bio) await setDoc(userDoc(uid), { appLockBio: bio }, { merge: true })
+}
+
+export async function dropFingerprintFromAccount(uid) {
+  try { await updateDoc(userDoc(uid), { appLockBio: deleteField() }) } catch { /* nothing saved */ }
 }
 
 export async function removeLock(uid) {
-  await updateDoc(userDoc(uid), { appLock: deleteField() })
+  await updateDoc(userDoc(uid), { appLock: deleteField(), appLockBio: deleteField() })
   writeLocalLock(uid, null)
   removeFingerprint(uid)
   await clearGuard(uid, GUARD_ID)

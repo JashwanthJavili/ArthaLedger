@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, ArrowDownLeft, ArrowUpRight, Check, ChevronDown, Download, MessageSquareText, ShieldCheck, X } from 'lucide-react'
+import { ArrowLeft, ArrowDownLeft, ArrowUpRight, Check, Download, MessageSquareText, ShieldCheck, X } from 'lucide-react'
 import LayoutShell from '../components/LayoutShell'
 import Toast from '../components/common/Toast'
 import { useAuth } from '../context/AuthContext'
@@ -11,6 +11,7 @@ import { isUnlocked } from '../lib/pin'
 import { parseAll, guessCategory } from '../lib/smsParse'
 import { canImportSms, hasSmsApp, onSms, smsMayStillArrive, startSmsImport, takeSms } from '../lib/nativeApp'
 import { APK_URL } from '../components/marketing/constants'
+import BookPicker from '../components/forms/BookPickerSheet'
 import CategoryPicker from '../components/forms/CategoryPickerSheet'
 import { keepInView, useKeyboard } from '../hooks/useKeyboard'
 
@@ -29,7 +30,6 @@ const DONE_LIMIT = 3000
 const card = 'rounded-2xl border border-[var(--border-card)] bg-[var(--bg-card)]'
 const roundBtn = 'flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full border border-[var(--border-card)] bg-[var(--bg-card)] text-[var(--text-main)] hover:border-[var(--text-subtle)] transition-colors cursor-pointer'
 const goldBtn = 'inline-flex items-center justify-center gap-2 rounded-full bg-[var(--gold-primary)] px-5 py-2.5 text-[13.5px] font-semibold text-white hover:bg-[var(--gold-hover)] active:scale-[0.98] transition disabled:opacity-50 disabled:pointer-events-none cursor-pointer'
-const fieldCls = 'w-full rounded-xl border border-[var(--border-card)] bg-[var(--bg-page)] px-3 py-2 text-[13px] text-[var(--text-main)] outline-none transition-colors focus:border-[var(--gold-primary)]'
 
 // Remembered per account on this device: messages hidden with ×, and
 // messages already added (shown greyed out so they can't be added twice)
@@ -255,25 +255,14 @@ export default function SmsImportPage() {
         {/* Review */}
         {payload && (
           <>
-            <label className="mt-5 block">
+            <div className="mt-5">
               <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.1em] text-[var(--text-subtle)]">{t('sms.book')}</span>
               {books.length ? (
-                <span className="relative block">
-                  <select value={bookOk ? book : ''} onChange={(e) => setBook(e.target.value)}
-                    className={`${fieldCls} appearance-none py-2.5 pl-3 pr-10 text-[14px]`}>
-                    <option value="" disabled>{t('sms.chooseBook')}</option>
-                    {books.map((g) => (
-                      <optgroup key={g.project.id} label={g.project.name}>
-                        {g.books.map((b) => <option key={b.id} value={`${g.project.id}/${b.id}`}>{b.name}</option>)}
-                      </optgroup>
-                    ))}
-                  </select>
-                  <ChevronDown size={16} aria-hidden="true" className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[var(--text-subtle)]" />
-                </span>
+                <BookPicker value={bookOk ? book : ''} groups={books} onChange={setBook} label={t('sms.book')} placeholder={t('sms.chooseBook')} />
               ) : (
                 <p className={`${card} px-4 py-3 text-[13px] text-[var(--text-muted)]`}>{t('sms.noBooks')}</p>
               )}
-            </label>
+            </div>
 
             {items.length === 0 ? (
               <div className={`${card} mt-5 flex flex-col items-center gap-2 px-6 py-9 text-center`}>
