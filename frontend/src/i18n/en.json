@@ -2409,6 +2409,10 @@
     "clearName": "Clear name",
     "pickSome": "Tick the payments to add",
     "seeMoreCategories": "See all {count} categories",
+    "chooseSub": "Choose a sub-category",
+    "justCategory": "Just {category}",
+    "noSub": "No sub-category",
+    "subCount": "{count} sub-categories",
     "alreadyAdded": {
       "one": "Already added (1)",
       "other": "Already added ({count})"

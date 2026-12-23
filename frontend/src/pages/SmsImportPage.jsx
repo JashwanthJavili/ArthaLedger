@@ -145,6 +145,13 @@ export default function SmsImportPage() {
     return [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([name]) => name)
   }, [entriesByBook])
   const categoryOf = (p) => edits[p.key]?.category ?? guessCategory(p, categories)
+  // A sub-category only counts while it still belongs to the chosen category
+  const subcategoryOf = (p) => {
+    const s = edits[p.key]?.subcategory
+    if (!s) return ''
+    const c = categories.find((x) => (typeof x === 'string' ? x : x?.name) === categoryOf(p))
+    return c && Array.isArray(c.subcategories) && c.subcategories.includes(s) ? s : ''
+  }
   const edit = (key, field, value) => setEdits((e) => ({ ...e, [key]: { ...e[key], [field]: value } }))
 
   const showToast = (msg, type = 'success') => {
@@ -177,6 +184,7 @@ export default function SmsImportPage() {
         type: p.type,
         description: descriptionOf(p).trim().slice(0, 80),
         category: categoryOf(p) || 'General',
+        subcategory: subcategoryOf(p),
         mode: 'UPI',
         timestamp: p.timestamp,
         notes: t('sms.note', { details: details(p) }),
@@ -341,8 +349,8 @@ export default function SmsImportPage() {
                             </div>
                             <p className="mt-1 truncate text-[11.5px] text-[var(--text-muted)]">{meta}</p>
                             <div className="mt-2 flex items-center gap-2">
-                              <CategoryPicker value={categoryOf(p)} categories={categories} top={topCategories} label={t('sms.category')}
-                                onChange={(v) => edit(p.key, 'category', v)} />
+                              <CategoryPicker value={categoryOf(p)} subcategory={subcategoryOf(p)} categories={categories} top={topCategories} label={t('sms.category')}
+                                onChange={(c, s) => setEdits((e) => ({ ...e, [p.key]: { ...e[p.key], category: c, subcategory: s || '' } }))} />
                               {p.kind && <span className="min-w-0 truncate rounded-full bg-[var(--gold-light)] px-2 py-0.5 text-[11px] font-medium text-[var(--gold-primary)]">{t(`sms.kind.${p.kind}`)}</span>}
                               <button type="button" onClick={() => remember([p.key])} aria-label={t('sms.hide')} title={t('sms.hide')}
                                 className="ml-auto flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full text-[var(--text-subtle)] hover:bg-[var(--border-subtle)] hover:text-[var(--text-main)] cursor-pointer">
