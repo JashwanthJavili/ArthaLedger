@@ -46,6 +46,7 @@ function CategoryManagerDialog({ categories, onSave, onClose }) {
   const [renameValue, setRenameValue] = useState('')
   const [renamingSub, setRenamingSub] = useState(null)   // { cat, sub }
   const [subRenameValue, setSubRenameValue] = useState('')
+  const [deleteSub, setDeleteSub] = useState(null)         // { cat, sub }
   const [deleteTarget, setDeleteTarget] = useState(null) // category name
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
@@ -155,7 +156,7 @@ function CategoryManagerDialog({ categories, onSave, onClose }) {
           exit={{ opacity: 0 }}
           transition={{ duration: 0.15 }}
           onKeyDown={(e) => {
-            if (e.key === 'Escape' && !deleteTarget) {
+            if (e.key === 'Escape' && !deleteTarget && !deleteSub) {
               e.preventDefault()
               e.stopPropagation()
               if (renamingSub) setRenamingSub(null)
@@ -284,46 +285,49 @@ function CategoryManagerDialog({ categories, onSave, onClose }) {
                             >
                               <div className="px-3.5 pb-3.5 pl-[3.6rem]">
                                 {cat.subcategories.length > 0 && (
-                                  <div className="mb-2.5 flex flex-wrap gap-1.5">
+                                  <ul className="mb-3 divide-y divide-[var(--border-subtle)] overflow-hidden rounded-xl border border-[var(--border-card)] bg-[var(--bg-page)]">
                                     {cat.subcategories.map((sub) => (
-                                      renamingSub?.cat === cat.name && renamingSub.sub === sub ? (
-                                        <span key={sub} className="inline-flex w-full items-center gap-1.5">
-                                          <input
-                                            value={subRenameValue}
-                                            onChange={(e) => { setSubRenameValue(e.target.value); setError('') }}
-                                            onKeyDown={(e) => {
-                                              if (e.key === 'Enter') { e.preventDefault(); commitSubRename() }
-                                              if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setRenamingSub(null) }
-                                            }}
-                                            autoFocus
-                                            aria-label={t('forms.categories.renameAria', { name: sub })}
-                                            className="min-w-0 flex-1 rounded-lg border border-[var(--gold-primary)] bg-[var(--bg-page)] px-2.5 py-1.5 text-xs text-[var(--text-main)] outline-none"
-                                          />
-                                          <button type="button" onClick={commitSubRename} aria-label={t('forms.categories.saveName')}
-                                            className="flex h-7 w-7 items-center justify-center rounded-lg bg-[var(--gold-primary)] text-white cursor-pointer">
-                                            <Check size={13} />
-                                          </button>
-                                          <button type="button" onClick={() => setRenamingSub(null)} aria-label={t('forms.categories.cancelRename')}
-                                            className="flex h-7 w-7 items-center justify-center rounded-lg text-[var(--text-subtle)] hover:bg-[var(--border-subtle)] cursor-pointer">
-                                            <X size={13} />
-                                          </button>
-                                        </span>
-                                      ) : (
-                                        <span key={sub}
-                                          className="inline-flex items-center gap-0.5 rounded-full border border-[var(--border-card)] bg-[var(--bg-page)] py-1 pl-3 pr-1 text-xs text-[var(--text-main)]">
-                                          {sub}
-                                          <button type="button" onClick={() => startSubRename(cat.name, sub)} aria-label={t('forms.categories.renameAria', { name: sub })}
-                                            className="flex h-5 w-5 items-center justify-center rounded-full text-[var(--text-subtle)] hover:bg-[var(--border-subtle)] hover:text-[var(--text-main)] transition-colors cursor-pointer">
-                                            <Pencil size={11} />
-                                          </button>
-                                          <button type="button" onClick={() => removeSubcategory(cat.name, sub)} aria-label={t('forms.categories.removeAria', { name: sub })}
-                                            className="flex h-5 w-5 items-center justify-center rounded-full text-[var(--text-subtle)] hover:bg-rose-500/10 hover:text-rose-500 transition-colors cursor-pointer">
-                                            <X size={11} />
-                                          </button>
-                                        </span>
-                                      )
+                                      <li key={sub} className="flex items-center gap-2 px-3 py-2">
+                                        {renamingSub?.cat === cat.name && renamingSub.sub === sub ? (
+                                          <>
+                                            <input
+                                              value={subRenameValue}
+                                              onChange={(e) => { setSubRenameValue(e.target.value); setError('') }}
+                                              onKeyDown={(e) => {
+                                                if (e.key === 'Enter') { e.preventDefault(); commitSubRename() }
+                                                if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setRenamingSub(null) }
+                                              }}
+                                              autoFocus
+                                              aria-label={t('forms.categories.renameAria', { name: sub })}
+                                              className="min-w-0 flex-1 rounded-lg border border-[var(--gold-primary)] bg-[var(--bg-card)] px-2.5 py-1.5 text-[13px] text-[var(--text-main)] outline-none"
+                                            />
+                                            <button type="button" onClick={commitSubRename} aria-label={t('forms.categories.saveName')}
+                                              className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg bg-[var(--gold-primary)] text-white cursor-pointer">
+                                              <Check size={14} />
+                                            </button>
+                                            <button type="button" onClick={() => setRenamingSub(null)} aria-label={t('forms.categories.cancelRename')}
+                                              className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg text-[var(--text-subtle)] hover:bg-[var(--border-subtle)] cursor-pointer">
+                                              <X size={14} />
+                                            </button>
+                                          </>
+                                        ) : (
+                                          <>
+                                            <span className="min-w-0 flex-1 truncate text-[13px] text-[var(--text-main)]">{sub}</span>
+                                            <button type="button" onClick={() => startSubRename(cat.name, sub)} aria-label={t('forms.categories.renameAria', { name: sub })}
+                                              className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg text-[var(--text-subtle)] hover:bg-[var(--border-subtle)] hover:text-[var(--text-main)] transition-colors cursor-pointer">
+                                              <Pencil size={13} />
+                                            </button>
+                                            {/* Set apart from edit, and asks before deleting */}
+                                            <span className="ml-2 h-5 w-px flex-shrink-0 bg-[var(--border-card)]" aria-hidden="true" />
+                                            <button type="button" onClick={() => setDeleteSub({ cat: cat.name, sub })} aria-label={t('forms.categories.removeAria', { name: sub })}
+                                              className="ml-1 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg text-[var(--text-subtle)] hover:bg-rose-500/10 hover:text-rose-500 transition-colors cursor-pointer">
+                                              <Trash2 size={13} />
+                                            </button>
+                                          </>
+                                        )}
+                                      </li>
                                     ))}
-                                  </div>
+                                  </ul>
                                 )}
                                 <div className="flex items-center gap-2">
                                   <input
@@ -365,6 +369,14 @@ function CategoryManagerDialog({ categories, onSave, onClose }) {
             </div>
           </motion.div>
 
+          <ConfirmDialog
+            open={Boolean(deleteSub)}
+            onClose={() => setDeleteSub(null)}
+            onConfirm={() => { if (deleteSub) removeSubcategory(deleteSub.cat, deleteSub.sub); setDeleteSub(null) }}
+            title={t('forms.categories.deleteSubTitle', { name: deleteSub?.sub || '' })}
+            message={t('forms.categories.deleteSubMessage', { category: deleteSub?.cat || '' })}
+            danger
+          />
           <ConfirmDialog
             open={Boolean(deleteTarget)}
             onClose={() => setDeleteTarget(null)}
