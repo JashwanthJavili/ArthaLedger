@@ -1354,6 +1354,8 @@
     "spentPct": "Spent {pct}% of income",
     "spent": "Spent",
     "byCategory": "By category",
+    "otherSub": "No sub-category",
+    "allSubs": "All",
     "breakdownType": "Breakdown type",
     "breakdown": {
       "expense": "Spending",

@@ -279,6 +279,26 @@ export default function VaultPage() {
   }
   const closeSheet = useCallback(() => setShowCategoryModal(false), [])
 
+  // Per category: where the money went by sub-category (largest first)
+  const subBreakdown = useMemo(() => {
+    const out = new Map()
+    for (const e of filteredEntries) {
+      if (e.type !== breakdownTab || e.isTransfer) continue
+      const cat = e.category || 'General'
+      const sub = e.subcategory || ''
+      if (!out.has(cat)) out.set(cat, new Map())
+      const m = out.get(cat)
+      m.set(sub, (m.get(sub) || 0) + (Number(e.amount) || 0))
+    }
+    const result = new Map()
+    out.forEach((m, cat) => {
+      // Only worth showing when at least one entry has a sub-category
+      if ([...m.keys()].every((k) => !k)) return
+      result.set(cat, [...m.entries()].map(([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value))
+    })
+    return result
+  }, [filteredEntries, breakdownTab])
+
   const breakdown = breakdownTab === 'expense' ? expenseCategoryBreakdown : incomeCategoryBreakdown
   const breakdownTotal = breakdownTab === 'expense' ? totalSpending : totalIncome
   const spentShare = totalIncome > 0 ? (totalSpending / totalIncome) * 100 : 0
@@ -566,6 +586,19 @@ export default function VaultPage() {
                                 <ChevronRight size={15} className="flex-shrink-0 text-[var(--text-subtle)] transition-transform group-hover:translate-x-0.5" />
                               </span>
                               <span className="block pl-[18px] pr-6"><ShareBar pct={pct} color={color} delay={idx * 0.03} /></span>
+                              {subBreakdown.get(cat.name) && (
+                                <span className="flex flex-wrap gap-1.5 pl-[18px] pr-6 pt-0.5">
+                                  {subBreakdown.get(cat.name).slice(0, 4).map((sub) => (
+                                    <span key={sub.name || '_'} className="inline-flex max-w-full items-center gap-1 rounded-full bg-[var(--border-subtle)]/70 px-2 py-0.5 text-[11px] text-[var(--text-muted)]">
+                                      <span className="truncate">{sub.name || t('vault.otherSub')}</span>
+                                      <span className="font-semibold tabular-nums text-[var(--text-main)]">{money(sub.value)}</span>
+                                    </span>
+                                  ))}
+                                  {subBreakdown.get(cat.name).length > 4 && (
+                                    <span className="inline-flex items-center rounded-full px-1.5 py-0.5 text-[11px] font-semibold text-[var(--gold-primary)]">+{subBreakdown.get(cat.name).length - 4}</span>
+                                  )}
+                                </span>
+                              )}
                             </button>
                           </li>
                         )
@@ -591,7 +624,7 @@ export default function VaultPage() {
                           const dateStr = new Date(txn.timestamp).toLocaleDateString(intl, { day: 'numeric', month: 'short' })
                           const details = bookDetailsMap[txn.bookId]
                           const isInc = txn.type === 'income'
-                          const meta = [dateStr, txn.category || 'General', details?.bookName].filter(Boolean).join(' · ')
+                          const meta = [dateStr, txn.category || 'General', txn.subcategory, details?.bookName].filter(Boolean).join(' · ')
                           return (
                             <li key={txn.id || idx}>
                               <button
