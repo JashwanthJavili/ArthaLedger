@@ -1096,7 +1096,8 @@
       "description": "Enter description",
       "missingBoth": "Please fill in the required fields: Amount & Description.",
       "missingAmount": "Please fill in the required field: Amount.",
-      "missingDescription": "Please fill in the required field: Description."
+      "missingDescription": "Please fill in the required field: Description.",
+      "missingSub": "Please choose a sub-category for {category}."
     },
     "quickAdd": "Quick add",
     "manage": "Manage",
@@ -1107,6 +1108,8 @@
     "descPlaceholderExpense": "e.g. Groceries, Rent",
     "noSubcats": "No subcategories",
     "noSubcatsFor": "No subcategories for {category}",
+    "chooseSub": "Sub-category",
+    "chooseSubHint": "Pick one for {category} to continue",
     "categoriesSaved": "Categories saved",
     "budget": {
       "used": "{pct}% used",

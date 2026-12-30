@@ -70,6 +70,7 @@ export default function EntryModal({
   const isOpenRef   = useRef(false)
   const amountRef   = useRef(null)
   const descRef     = useRef(null)
+  const subRef      = useRef(null)
   const formRef     = useRef(null)
   const [validationAlert, setValidationAlert] = useState(null)
   const [catSavedToast, setCatSavedToast] = useState(false)
@@ -299,6 +300,14 @@ export default function EntryModal({
         descRef.current?.focus()
         descRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
       }
+      return false
+    }
+
+    // A category that has sub-categories needs one chosen
+    if (availableSubcats.length > 0 && !subcategory) {
+      setErrors({ subcategory: true })
+      setValidationAlert(t('entry.validation.missingSub', { category }))
+      subRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
       return false
     }
 
@@ -733,47 +742,68 @@ export default function EntryModal({
                 })}
               </div>
 
-              {/* Subcategories — fixed one-line strip; content cross-fades so the sheet never resizes */}
-              <div className="relative mt-2.5 h-9">
-                <AnimatePresence initial={false} mode="popLayout">
+              {/* Sub-categories: required when the category has any */}
+              <AnimatePresence initial={false} mode="wait">
+                {availableSubcats.length > 0 ? (
                   <motion.div
-                    key={category || 'none'}
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
+                    key={`subs-${category}`}
+                    ref={subRef}
+                    initial={{ opacity: 0, y: -4 }}
+                    animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0 }}
-                    transition={{ duration: 0.14 }}
-                    className="absolute inset-0 flex items-center gap-1.5 overflow-x-auto overflow-y-hidden whitespace-nowrap [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                    transition={{ duration: 0.16 }}
+                    className={`mt-3 rounded-2xl border p-3 transition-colors ${
+                      errors.subcategory && !subcategory
+                        ? 'border-rose-400 bg-rose-500/5'
+                        : subcategory
+                          ? 'border-[var(--gold-primary)]/40 bg-[var(--gold-light)]/40'
+                          : 'border-[var(--border-card)] bg-[var(--bg-card)]'
+                    }`}
+                    role="group"
+                    aria-label={t('entry.chooseSub')}
                   >
-                    <Layers size={12} className="flex-shrink-0 text-[var(--gold-primary)]" />
-                    {availableSubcats.length > 0 ? (
-                      availableSubcats.map(sub => {
+                    <div className="mb-2 flex items-center justify-between gap-2">
+                      <span className="flex items-center gap-1.5 text-[11.5px] font-semibold text-[var(--text-main)]">
+                        <Layers size={13} className="text-[var(--gold-primary)]" />
+                        {t('entry.chooseSub')} <span className="text-rose-500" aria-hidden="true">*</span>
+                      </span>
+                      <span className={`truncate text-[11px] ${errors.subcategory && !subcategory ? 'font-semibold text-rose-500' : 'text-[var(--text-subtle)]'}`}>
+                        {subcategory ? category : t('entry.chooseSubHint', { category })}
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {availableSubcats.map(sub => {
                         const active = subcategory === sub
                         return (
                           <button
                             key={sub}
                             type="button"
-                            onClick={() => setSubcategory(active ? '' : sub)}
+                            onClick={() => { setSubcategory(sub); clearErr('subcategory') }}
                             aria-pressed={active}
-                            className={`inline-flex flex-shrink-0 items-center gap-1 rounded-full border px-3 py-1 text-[11px] transition-colors cursor-pointer ${
+                            className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-[12.5px] transition active:scale-[0.97] cursor-pointer ${
                               active
-                                ? 'border-[var(--gold-primary)] bg-[var(--gold-light)] text-[var(--gold-primary)] font-semibold'
-                                : 'border-[var(--border-card)] bg-[var(--bg-card)] text-[var(--text-muted)] font-medium hover:text-[var(--text-main)]'
+                                ? 'border-[var(--gold-primary)] bg-[var(--gold-primary)] text-white font-semibold shadow-sm'
+                                : 'border-[var(--border-card)] bg-[var(--bg-page)] text-[var(--text-main)] font-medium hover:border-[var(--gold-primary)]'
                             }`}
                           >
-                            {active && <Check size={11} strokeWidth={3} />}
+                            {active && <Check size={12} strokeWidth={3} />}
                             {sub}
                           </button>
                         )
-                      })
-                    ) : (
-                      <span className="text-[11px] text-[var(--text-subtle)]">
-                        {category ? t('entry.noSubcatsFor', { category }) : t('entry.noSubcats')} ·{' '}
-                        <button type="button" onClick={() => setShowCatPanel(true)} className="font-medium text-[var(--gold-primary)] cursor-pointer">{t('common.add')}</button>
-                      </span>
-                    )}
+                      })}
+                    </div>
                   </motion.div>
-                </AnimatePresence>
-              </div>
+                ) : (
+                  <motion.p key="nosubs" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+                    className="mt-2.5 flex items-center gap-1.5 text-[11px] text-[var(--text-subtle)]">
+                    <Layers size={12} className="flex-shrink-0 text-[var(--gold-primary)]" />
+                    <span>
+                      {category ? t('entry.noSubcatsFor', { category }) : t('entry.noSubcats')} ·{' '}
+                      <button type="button" onClick={() => setShowCatPanel(true)} className="font-medium text-[var(--gold-primary)] cursor-pointer">{t('common.add')}</button>
+                    </span>
+                  </motion.p>
+                )}
+              </AnimatePresence>
 
               {/* Budget line, only for a category that has a budget */}
               {!isIncome && budgetHint && (
