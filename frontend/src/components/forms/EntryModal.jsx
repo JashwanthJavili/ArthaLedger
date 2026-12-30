@@ -765,9 +765,6 @@ export default function EntryModal({
                         <Layers size={13} className="text-[var(--gold-primary)]" />
                         {t('entry.chooseSub')} <span className="text-rose-500" aria-hidden="true">*</span>
                       </span>
-                      <span className={`truncate text-[11px] ${errors.subcategory && !subcategory ? 'font-semibold text-rose-500' : 'text-[var(--text-subtle)]'}`}>
-                        {subcategory ? category : t('entry.chooseSubHint', { category })}
-                      </span>
                     </div>
                     <div className="flex flex-wrap gap-2">
                       {availableSubcats.map(sub => {
