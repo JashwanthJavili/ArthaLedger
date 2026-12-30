@@ -755,9 +755,7 @@ export default function EntryModal({
                     className={`mt-3 rounded-2xl border p-3 transition-colors ${
                       errors.subcategory && !subcategory
                         ? 'border-rose-400 bg-rose-500/5'
-                        : subcategory
-                          ? 'border-[var(--gold-primary)]/40 bg-[var(--gold-light)]/40'
-                          : 'border-[var(--border-card)] bg-[var(--bg-card)]'
+                        : 'border-[var(--border-card)] bg-[var(--bg-card)]'
                     }`}
                     role="group"
                     aria-label={t('entry.chooseSub')}
@@ -782,7 +780,7 @@ export default function EntryModal({
                             aria-pressed={active}
                             className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-[12.5px] transition active:scale-[0.97] cursor-pointer ${
                               active
-                                ? 'border-[var(--gold-primary)] bg-[var(--gold-primary)] text-white font-semibold shadow-sm'
+                                ? 'border-[var(--gold-primary)] bg-[var(--gold-light)] text-[var(--gold-primary)] font-semibold'
                                 : 'border-[var(--border-card)] bg-[var(--bg-page)] text-[var(--text-main)] font-medium hover:border-[var(--gold-primary)]'
                             }`}
                           >
